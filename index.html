@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>初当たり記録端末</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+:root {
+–bg:      #d4d0c8;
+–bg2:     #c0bdb5;
+–bg3:     #e8e4dc;
+–panel:   #bab6ae;
+–raised:  #e8e4dc;
+–sunken:  #a8a49c;
+–border-light: #f0ece4;
+–border-dark:  #888480;
+–border-darker:#666260;
+–text:    #111010;
+–text2:   #444240;
+–text3:   #666462;
+–accent:  #000080;
+–accent2: #0000aa;
+–green-lcd: #1a3a1a;
+–green-on:  #22cc22;
+–red-on:    #cc2200;
+–yellow-on: #ccaa00;
+–white-on:  #f0f0f0;
+–btn-face:  #d4d0c8;
+}
+
+- { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘IBM Plex Mono’, monospace;
+min-height: 100vh;
+font-size: 13px;
+}
+
+/* ===== ウィンドウ枠スタイル ===== */
+.win {
+background: var(–bg);
+border-top: 2px solid var(–border-light);
+border-left: 2px solid var(–border-light);
+border-right: 2px solid var(–border-darker);
+border-bottom: 2px solid var(–border-darker);
+}
+.win-inset {
+border-top: 2px solid var(–border-dark);
+border-left: 2px solid var(–border-dark);
+border-right: 2px solid var(–border-light);
+border-bottom: 2px solid var(–border-light);
+background: var(–sunken);
+}
+
+.container {
+max-width: 480px;
+margin: 0 auto;
+padding: 8px 8px 80px;
+}
+
+/* ===== タイトルバー ===== */
+.titlebar {
+background: linear-gradient(90deg, var(–accent), var(–accent2));
+color: #fff;
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 12px;
+font-weight: 700;
+padding: 4px 8px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 8px;
+letter-spacing: 1px;
+user-select: none;
+}
+.titlebar-btns {
+display: flex; gap: 3px;
+}
+.titlebar-btn {
+width: 16px; height: 14px;
+background: var(–btn-face);
+border-top: 1px solid var(–border-light);
+border-left: 1px solid var(–border-light);
+border-right: 1px solid var(–border-darker);
+border-bottom: 1px solid var(–border-darker);
+font-size: 9px; line-height: 14px; text-align: center;
+color: var(–text); cursor: default;
+}
+
+/* ===== LCDディスプレイ（日付・統計） ===== */
+.lcd-panel {
+background: var(–green-lcd);
+border-top: 2px solid var(–border-dark);
+border-left: 2px solid var(–border-dark);
+border-right: 2px solid var(–border-light);
+border-bottom: 2px solid var(–border-light);
+padding: 8px 10px;
+margin-bottom: 8px;
+font-family: ‘IBM Plex Mono’, monospace;
+}
+
+.lcd-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 6px;
+border-bottom: 1px solid rgba(34,204,34,0.2);
+padding-bottom: 5px;
+}
+
+.lcd-date {
+font-size: 15px;
+font-weight: 700;
+color: var(–green-on);
+letter-spacing: 2px;
+text-shadow: 0 0 6px rgba(34,204,34,0.4);
+}
+
+.lcd-nav {
+display: flex; gap: 4px;
+}
+
+.lcd-btn {
+background: var(–btn-face);
+border-top: 1px solid var(–border-light);
+border-left: 1px solid var(–border-light);
+border-right: 1px solid var(–border-darker);
+border-bottom: 1px solid var(–border-darker);
+color: var(–text); font-family: ‘IBM Plex Mono’, monospace;
+font-size: 11px; padding: 2px 7px; cursor: pointer;
+transition: all 0.05s; white-space: nowrap;
+}
+.lcd-btn:active {
+border-top: 1px solid var(–border-darker);
+border-left: 1px solid var(–border-darker);
+border-right: 1px solid var(–border-light);
+border-bottom: 1px solid var(–border-light);
+padding: 3px 6px 1px 8px;
+}
+
+.lcd-stats {
+display: grid;
+grid-template-columns: repeat(3,1fr);
+gap: 8px;
+}
+
+.lcd-stat {
+text-align: center;
+}
+
+.lcd-stat-val {
+font-size: 26px;
+font-weight: 700;
+line-height: 1;
+color: var(–green-on);
+text-shadow: 0 0 8px rgba(34,204,34,0.5);
+letter-spacing: 1px;
+}
+.lcd-stat:nth-child(2) .lcd-stat-val { color: var(–yellow-on); text-shadow: 0 0 8px rgba(204,170,0,0.5); }
+.lcd-stat:nth-child(3) .lcd-stat-val { color: var(–white-on); text-shadow: 0 0 6px rgba(240,240,240,0.4); }
+
+.lcd-stat-input {
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 26px; font-weight: 700; line-height: 1;
+color: var(–white-on); text-shadow: 0 0 6px rgba(240,240,240,0.4);
+background: transparent; border: none; outline: none;
+width: 100%; text-align: center; letter-spacing: 1px;
+-webkit-appearance: none; -moz-appearance: textfield;
+}
+.lcd-stat-input::-webkit-inner-spin-button,
+.lcd-stat-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.lcd-stat-input:focus { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.8); }
+
+.lcd-stat-lbl {
+font-size: 9px; color: rgba(34,204,34,0.55); letter-spacing: 2px; margin-top: 3px;
+}
+.lcd-stat:nth-child(2) .lcd-stat-lbl { color: rgba(204,170,0,0.5); }
+.lcd-stat:nth-child(3) .lcd-stat-lbl { color: rgba(240,240,240,0.4); }
+
+/* ===== 分布パネル ===== */
+.section {
+background: var(–bg);
+border-top: 2px solid var(–border-light);
+border-left: 2px solid var(–border-light);
+border-right: 2px solid var(–border-darker);
+border-bottom: 2px solid var(–border-darker);
+margin-bottom: 8px;
+overflow: hidden;
+}
+
+.section-header {
+background: var(–panel);
+border-bottom: 1px solid var(–border-dark);
+padding: 3px 8px;
+font-size: 11px;
+font-weight: 700;
+color: var(–text2);
+letter-spacing: 2px;
+display: flex; align-items: center; gap: 6px;
+}
+.section-header::before {
+content: ‘▶’;
+font-size: 7px;
+color: var(–text3);
+}
+
+.section-body { padding: 10px; }
+
+.dist-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.dist-label { font-size: 10px; color: var(–text3); min-width: 66px; text-align: right; font-family: ‘IBM Plex Mono’, monospace; }
+.dist-bar-wrap {
+flex: 1; height: 13px;
+background: var(–sunken);
+border-top: 1px solid var(–border-dark);
+border-left: 1px solid var(–border-dark);
+border-right: 1px solid var(–border-light);
+border-bottom: 1px solid var(–border-light);
+}
+.dist-bar-fill {
+height: 100%;
+background: var(–accent);
+transition: width 0.5s ease;
+}
+.dist-count { font-size: 10px; color: var(–text); min-width: 20px; text-align: center; font-weight: 700; }
+
+/* ===== 入力フォーム ===== */
+.form-label {
+font-size: 10px; font-weight: 700; color: var(–text2); letter-spacing: 1px; margin-bottom: 3px; display: block;
+}
+
+.form-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: flex-end; }
+.form-group { flex: 1; display: flex; flex-direction: column; }
+
+input[type=text], input[type=number], select {
+background: #fff;
+border-top: 1px solid var(–border-darker);
+border-left: 1px solid var(–border-darker);
+border-right: 1px solid var(–border-light);
+border-bottom: 1px solid var(–border-light);
+color: var(–text);
+padding: 5px 7px;
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 13px;
+outline: none;
+width: 100%;
+-webkit-appearance: none;
+}
+input:focus, select:focus {
+outline: 2px solid var(–accent);
+outline-offset: -1px;
+}
+input::placeholder { color: #aaa; }
+select option { background: #fff; }
+
+/* 機種管理 */
+.machine-manage { display: flex; gap: 6px; margin-bottom: 8px; }
+.machine-manage input { flex: 1; }
+
+.btn {
+background: var(–btn-face);
+border-top: 2px solid var(–border-light);
+border-left: 2px solid var(–border-light);
+border-right: 2px solid var(–border-darker);
+border-bottom: 2px solid var(–border-darker);
+color: var(–text); font-family: ‘IBM Plex Mono’, monospace;
+font-size: 12px; font-weight: 700; padding: 5px 12px;
+cursor: pointer; white-space: nowrap; letter-spacing: 1px;
+transition: all 0.05s;
+}
+.btn:active {
+border-top: 2px solid var(–border-darker);
+border-left: 2px solid var(–border-darker);
+border-right: 2px solid var(–border-light);
+border-bottom: 2px solid var(–border-light);
+padding: 6px 11px 4px 13px;
+}
+
+.btn-primary {
+background: var(–accent);
+border-top: 2px solid #0000cc;
+border-left: 2px solid #0000cc;
+border-right: 2px solid #000044;
+border-bottom: 2px solid #000044;
+color: #fff; width: 100%; margin-top: 2px;
+font-size: 13px; padding: 8px; letter-spacing: 3px;
+}
+.btn-primary:active {
+border-top: 2px solid #000044;
+border-left: 2px solid #000044;
+border-right: 2px solid #0000cc;
+border-bottom: 2px solid #0000cc;
+padding: 9px 7px 7px 9px;
+}
+
+/* 機種タグ */
+.machine-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+
+.tag {
+background: var(–btn-face);
+border-top: 1px solid var(–border-light);
+border-left: 1px solid var(–border-light);
+border-right: 1px solid var(–border-darker);
+border-bottom: 1px solid var(–border-darker);
+color: var(–text2); font-family: ‘IBM Plex Mono’, monospace;
+font-size: 11px; padding: 3px 6px 3px 9px;
+cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+transition: all 0.05s;
+}
+.tag:hover { color: var(–text); }
+.tag.active {
+background: var(–accent);
+border-top: 1px solid #000044;
+border-left: 1px solid #000044;
+border-right: 1px solid #0000cc;
+border-bottom: 1px solid #0000cc;
+color: #fff;
+}
+.tag-del { font-size: 12px; color: var(–text3); line-height: 1; }
+.tag.active .tag-del { color: rgba(255,255,255,0.6); }
+.tag:hover .tag-del { color: var(–text); }
+
+/* ===== 記録リスト ===== */
+.records-header {
+display: flex; justify-content: space-between; align-items: center;
+padding: 3px 8px; background: var(–panel);
+border-bottom: 1px solid var(–border-dark);
+}
+
+.filter-bar {
+display: flex; gap: 0; overflow-x: auto;
+border-bottom: 1px solid var(–border-dark);
+background: var(–bg2);
+}
+.filter-bar::-webkit-scrollbar { display: none; }
+
+.filter-btn {
+font-family: ‘IBM Plex Mono’, monospace; font-size: 10px;
+padding: 4px 10px; cursor: pointer; white-space: nowrap;
+background: transparent; border: none; border-right: 1px solid var(–border-dark);
+color: var(–text3); transition: all 0.1s;
+}
+.filter-btn:hover { background: var(–bg3); color: var(–text); }
+.filter-btn.active { background: var(–accent); color: #fff; }
+
+.records-list { max-height: 400px; overflow-y: auto; }
+.records-list::-webkit-scrollbar { width: 16px; }
+.records-list::-webkit-scrollbar-track { background: var(–bg2); border-left: 1px solid var(–border-dark); }
+.records-list::-webkit-scrollbar-thumb {
+background: var(–bg);
+border-top: 1px solid var(–border-light);
+border-left: 1px solid var(–border-light);
+border-right: 1px solid var(–border-darker);
+border-bottom: 1px solid var(–border-darker);
+}
+
+/* テーブルヘッダー */
+.rec-table-head {
+display: flex; align-items: center; gap: 6px;
+padding: 3px 10px;
+background: var(–panel);
+border-bottom: 1px solid var(–border-dark);
+font-size: 9px; color: var(–text3); letter-spacing: 1px;
+font-weight: 700;
+}
+
+.record-item {
+display: flex; align-items: center; gap: 6px;
+padding: 6px 10px;
+border-bottom: 1px solid var(–border-dark);
+transition: background 0.1s;
+}
+.record-item:hover { background: #e0dcf4; }
+.record-item:nth-child(even) { background: var(–bg3); }
+.record-item:nth-child(even):hover { background: #e0dcf4; }
+
+.rec-num { font-size: 10px; color: var(–text3); min-width: 22px; text-align: right; }
+.rec-machine { font-size: 12px; font-weight: 700; color: var(–text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-memo-text { font-size: 9px; color: var(–text3); margin-top: 1px; }
+.rec-games {
+font-size: 18px; font-weight: 700; color: var(–text); min-width: 56px; text-align: right;
+font-family: ‘IBM Plex Mono’, monospace;
+}
+.rec-games.over500 { color: var(–red-on); }
+.rec-games.under100 { color: #006600; }
+.rec-unit { font-size: 9px; color: var(–text3); }
+
+.rec-result {
+font-size: 10px; font-weight: 700; padding: 1px 5px; min-width: 46px; text-align: center;
+font-family: ‘IBM Plex Mono’, monospace; letter-spacing: 1px;
+border: 1px solid var(–border-dark);
+background: var(–bg2);
+}
+.rec-result.bb    { background: #000080; color: #fff; border-color: #000044; }
+.rec-result.rb    { background: #006688; color: #fff; border-color: #004455; }
+.rec-result.at    { background: #886600; color: #fff; border-color: #554400; }
+.rec-result.cz    { background: #550088; color: #fff; border-color: #330055; }
+.rec-result.bonus { background: #006600; color: #fff; border-color: #004400; }
+
+.rec-delete {
+background: transparent; border: 1px solid transparent;
+color: var(–text3); cursor: pointer; font-size: 13px;
+padding: 1px 5px; transition: all 0.1s;
+}
+.rec-delete:hover { background: var(–red-on); color: #fff; border-color: #880000; }
+
+.empty-state {
+text-align: center; padding: 36px 20px;
+font-size: 11px; color: var(–text3); letter-spacing: 2px;
+}
+
+/* ===== ステータスバー ===== */
+.statusbar {
+background: var(–panel);
+border-top: 1px solid var(–border-dark);
+padding: 2px 8px;
+font-size: 10px; color: var(–text3);
+display: flex; gap: 12px; align-items: center;
+}
+.status-dot {
+width: 8px; height: 8px; border-radius: 50%;
+background: var(–green-on);
+box-shadow: 0 0 4px var(–green-on);
+flex-shrink: 0;
+}
+
+/* ===== フラッシュ通知 ===== */
+.flash {
+position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+background: var(–accent);
+border-top: 2px solid #0000cc;
+border-left: 2px solid #0000cc;
+border-right: 2px solid #000044;
+border-bottom: 2px solid #000044;
+color: #fff;
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 12px; padding: 8px 18px; z-index: 100;
+letter-spacing: 1px;
+animation: flashIn 0.15s ease; pointer-events: none;
+white-space: nowrap;
+}
+@keyframes flashIn {
+from { opacity:0; transform: translateX(-50%) translateY(8px); }
+to   { opacity:1; transform: translateX(-50%) translateY(0); }
+}
+
+.rec-count-badge {
+font-size: 10px; color: var(–text3); letter-spacing: 1px;
+}
+</style>
+
+</head>
+<body>
+<div class="container">
+
+  <!-- タイトルバー -->
+
+  <div class="titlebar">
+    <span>📊 初当たり記録端末 v2.4</span>
+    <div class="titlebar-btns">
+      <div class="titlebar-btn">_</div>
+      <div class="titlebar-btn">□</div>
+      <div class="titlebar-btn">×</div>
+    </div>
+  </div>
+
+  <!-- LCDディスプレイ -->
+
+  <div class="lcd-panel">
+    <div class="lcd-header">
+      <div class="lcd-date" id="dateLabel">----/--/-- (-)</div>
+      <div class="lcd-nav">
+        <button class="lcd-btn" onclick="changeDate(-1)">◄ PREV</button>
+        <button class="lcd-btn" onclick="goToday()">TODAY</button>
+        <button class="lcd-btn" onclick="changeDate(1)">NEXT ►</button>
+      </div>
+    </div>
+    <div class="lcd-stats">
+      <div class="lcd-stat">
+        <div class="lcd-stat-val" id="statCount">0</div>
+        <div class="lcd-stat-lbl">初当たり数</div>
+      </div>
+      <div class="lcd-stat">
+        <div class="lcd-stat-val" id="statAvg">---</div>
+        <div class="lcd-stat-lbl">平均ゲーム数</div>
+      </div>
+      <div class="lcd-stat">
+        <input type="number" class="lcd-stat-input" id="statTotal" value="0" min="0" max="99999" onchange="saveTotalGames()" oninput="saveTotalGames()">
+        <div class="lcd-stat-lbl">総ゲーム数</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分布 -->
+
+  <div class="section" id="distPanel" style="display:none">
+    <div class="section-header">ゲーム数分布</div>
+    <div class="section-body">
+      <div id="distBars"></div>
+    </div>
+  </div>
+
+  <!-- 入力フォーム -->
+
+  <div class="section">
+    <div class="section-header">データ入力</div>
+    <div class="section-body">
+
+```
+  <div class="machine-manage">
+    <input type="text" id="newMachine" placeholder="機種名を入力..." maxlength="20">
+    <button class="btn" onclick="addMachine()">追加</button>
+  </div>
+
+  <div class="machine-tags" id="machineTags"></div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label class="form-label">ゲーム数 [G]</label>
+      <input type="number" id="inputGames" placeholder="0" min="0" max="9999">
+    </div>
+    <div class="form-group">
+      <label class="form-label">当たり種別</label>
+      <select id="inputResult">
+        <option value="bb">BB / 天国</option>
+        <option value="rb">RB / 通常</option>
+        <option value="at">AT / ART</option>
+        <option value="cz">CZ</option>
+        <option value="bonus">BONUS</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="form-group" style="margin-bottom:8px">
+    <label class="form-label">備考</label>
+    <input type="text" id="inputMemo" placeholder="天井到達・前兆など..." maxlength="30">
+  </div>
+
+  <button class="btn btn-primary" onclick="addRecord()">[ 記　録　登　録 ]</button>
+</div>
+```
+
+  </div>
+
+  <!-- 記録リスト -->
+
+  <div class="section">
+    <div class="records-header">
+      <div class="section-header" style="border:none;padding:0;background:transparent">記録一覧</div>
+      <div class="rec-count-badge" id="recCount">0 件</div>
+    </div>
+    <div class="filter-bar" id="filterBar"></div>
+    <div class="rec-table-head">
+      <div style="min-width:22px;text-align:right">NO</div>
+      <div style="flex:1">機種名</div>
+      <div style="min-width:56px;text-align:right">ゲーム数</div>
+      <div style="min-width:46px;text-align:center">種別</div>
+      <div style="min-width:24px"></div>
+    </div>
+    <div class="records-list" id="recordsList"></div>
+    <div class="statusbar">
+      <div class="status-dot"></div>
+      <span id="statusText">準備完了</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let currentDate = dateStr(new Date());
+let selectedMachine = null;
+let filterMachine = 'all';
+const DEFAULT_MACHINES = ['攻殻機動隊', '北斗の拳', 'エヴァ', 'まどか☆マギカ', 'ハナハナ'];
+
+function dateStr(d) { return d.toISOString().split('T')[0]; }
+function load(key, def) { try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; } }
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+function getMachines() { return load('slotMachines', DEFAULT_MACHINES); }
+function saveMachines(m) { save('slotMachines', m); }
+function getRecords() { return load('slotRecords', []); }
+function saveRecords(r) { save('slotRecords', r); }
+
+function changeDate(delta) { const d = new Date(currentDate); d.setDate(d.getDate()+delta); currentDate=dateStr(d); render(); }
+function goToday() { currentDate=dateStr(new Date()); render(); }
+function formatDate(str) {
+  const d = new Date(str+'T00:00:00');
+  const days=['日','月','火','水','木','金','土'];
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} (${days[d.getDay()]})`;
+}
+
+function addMachine() {
+  const v = document.getElementById('newMachine').value.trim();
+  if (!v) return;
+  const m = getMachines();
+  if (m.includes(v)) { flash('既に登録済みです'); return; }
+  m.push(v); saveMachines(m);
+  document.getElementById('newMachine').value=''; selectedMachine=v; renderMachineTags();
+  flash('機種を追加しました');
+}
+function deleteMachine(name, e) {
+  e.stopPropagation();
+  const m = getMachines().filter(x=>x!==name); saveMachines(m);
+  if (selectedMachine===name) selectedMachine=null;
+  renderMachineTags(); flash('削除しました');
+}
+function selectMachine(name) { selectedMachine = selectedMachine===name ? null : name; renderMachineTags(); }
+function renderMachineTags() {
+  document.getElementById('machineTags').innerHTML = getMachines().map(m =>
+    `<div class="tag ${selectedMachine===m?'active':''}" onclick="selectMachine('${m}')">
+      <span>${m}</span>
+      <span class="tag-del" onclick="deleteMachine('${m}',event)">×</span>
+    </div>`
+  ).join('');
+}
+
+function addRecord() {
+  const games = parseInt(document.getElementById('inputGames').value);
+  const result = document.getElementById('inputResult').value;
+  const memo = document.getElementById('inputMemo').value.trim();
+  if (!selectedMachine) { flash('機種を選択してください'); return; }
+  if (isNaN(games) || games < 0) { flash('ゲーム数を入力してください'); return; }
+  const records = getRecords();
+  records.push({ id: Date.now(), date: currentDate, machine: selectedMachine, games, result, memo });
+  saveRecords(records);
+  document.getElementById('inputGames').value='';
+  document.getElementById('inputMemo').value='';
+  flash(`登録完了  ${games}G`); render();
+}
+function deleteRecord(id) { saveRecords(getRecords().filter(r=>r.id!==id)); render(); }
+
+const RESULT_LABELS = { bb:'BB', rb:'RB', at:'AT', cz:'CZ', bonus:'BONUS' };
+
+function renderRecords() {
+  const all = getRecords().filter(r=>r.date===currentDate);
+  const filtered = filterMachine==='all' ? all : all.filter(r=>r.machine===filterMachine);
+  document.getElementById('recCount').textContent=`${filtered.length} 件`;
+  const el = document.getElementById('recordsList');
+  const statusEl = document.getElementById('statusText');
+  if (!filtered.length) {
+    el.innerHTML=`<div class="empty-state">-- データなし --</div>`;
+    statusEl.textContent='データなし';
+    return;
+  }
+  statusEl.textContent=`${filtered.length}件のデータを表示中`;
+  el.innerHTML = filtered.map((r,i)=>
+    `<div class="record-item">
+      <div class="rec-num">${i+1}</div>
+      <div style="flex:1;min-width:0">
+        <div class="rec-machine">${r.machine}</div>
+        ${r.memo?`<div class="rec-memo-text">${r.memo}</div>`:''}
+      </div>
+      <div class="rec-games ${r.games>=500?'over500':r.games<100?'under100':''}">${r.games}</div>
+      <div class="rec-unit">G</div>
+      <div class="rec-result ${r.result}">${RESULT_LABELS[r.result]}</div>
+      <button class="rec-delete" onclick="deleteRecord(${r.id})">×</button>
+    </div>`
+  ).join('');
+}
+
+function getTotalKey() { return `slotTotal_${currentDate}`; }
+function saveTotalGames() {
+  const val = parseInt(document.getElementById('statTotal').value) || 0;
+  save(getTotalKey(), val);
+}
+function loadTotalGames() {
+  const val = load(getTotalKey(), 0);
+  document.getElementById('statTotal').value = val;
+}
+
+function renderStats() {
+  const all = getRecords().filter(r=>r.date===currentDate);
+  const filtered = filterMachine==='all' ? all : all.filter(r=>r.machine===filterMachine);
+  document.getElementById('statCount').textContent=filtered.length;
+  if (!filtered.length) { document.getElementById('statAvg').textContent='---'; return; }
+  const total = filtered.reduce((s,r)=>s+r.games,0);
+  document.getElementById('statAvg').textContent=Math.round(total/filtered.length);
+}
+
+function renderDist() {
+  const all = getRecords().filter(r=>r.date===currentDate);
+  const filtered = filterMachine==='all' ? all : all.filter(r=>r.machine===filterMachine);
+  const panel = document.getElementById('distPanel');
+  if (filtered.length < 2) { panel.style.display='none'; return; }
+  panel.style.display='block';
+  const buckets=[{label:'~99G',min:0,max:99},{label:'100-199G',min:100,max:199},{label:'200-299G',min:200,max:299},{label:'300-399G',min:300,max:399},{label:'400-499G',min:400,max:499},{label:'500G~',min:500,max:Infinity}];
+  const counts=buckets.map(b=>filtered.filter(r=>r.games>=b.min&&r.games<=b.max).length);
+  const max=Math.max(...counts,1);
+  document.getElementById('distBars').innerHTML=buckets.map((b,i)=>
+    `<div class="dist-row">
+      <div class="dist-label">${b.label}</div>
+      <div class="dist-bar-wrap"><div class="dist-bar-fill" style="width:${counts[i]/max*100}%"></div></div>
+      <div class="dist-count">${counts[i]}</div>
+    </div>`
+  ).join('');
+}
+
+function renderFilter() {
+  const all = getRecords().filter(r=>r.date===currentDate);
+  const machines=[...new Set(all.map(r=>r.machine))];
+  document.getElementById('filterBar').innerHTML=
+    `<button class="filter-btn ${filterMachine==='all'?'active':''}" onclick="setFilter('all')">すべて</button>`+
+    machines.map(m=>`<button class="filter-btn ${filterMachine===m?'active':''}" onclick="setFilter('${m}')">${m}</button>`).join('');
+}
+function setFilter(m) { filterMachine=m; render(); }
+
+function flash(msg) {
+  const el=document.createElement('div'); el.className='flash'; el.textContent=msg;
+  document.body.appendChild(el); setTimeout(()=>el.remove(),1800);
+}
+
+function render() {
+  document.getElementById('dateLabel').textContent=formatDate(currentDate);
+  renderMachineTags(); renderFilter(); renderStats(); renderDist(); renderRecords(); loadTotalGames();
+}
+render();
+</script>
+
+</body>
+</html>
